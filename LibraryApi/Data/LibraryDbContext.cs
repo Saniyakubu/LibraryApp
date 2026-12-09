@@ -9,6 +9,6 @@ namespace LibraryApi.Data
 
         public DbSet<AuthorModel> Authors { get; set; }
         public DbSet<BookModel> Books { get; set; }
-        public DbSet<GenereModel> Generes { get; set; }
+        public DbSet<GenreModel> Generes { get; set; }
     }
 }

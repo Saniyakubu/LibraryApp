@@ -5,7 +5,7 @@
 //  { "id": 2, "name": "Historical" },
 //  { "id": 3, "name": "Drama" }
 //]
-    public class GenereModel
+    public class GenreModel
     {
         public Guid Id { get; set; }
         public string Name { get; set; }

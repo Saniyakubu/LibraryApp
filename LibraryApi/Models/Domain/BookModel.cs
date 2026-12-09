@@ -36,7 +36,7 @@ namespace LibraryApi.Models.Domain
         public Guid[] GenereId { get; set; }
 
         public AuthorModel Author { get; set; }
-        public List<GenereModel> Generes { get; set; }
+        public List<GenreModel> Generes { get; set; }
 
 
     }
