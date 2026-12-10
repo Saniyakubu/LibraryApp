@@ -45,6 +45,7 @@ namespace LibraryApi.Controllers
             var genereModelPayload = new GenreModel
             {
                 Name = payload.Name,
+
             };
 
             await _genere.Generes.AddAsync(genereModelPayload);

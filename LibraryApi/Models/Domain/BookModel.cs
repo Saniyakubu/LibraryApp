@@ -29,14 +29,12 @@ namespace LibraryApi.Models.Domain
         public string Year { get; set; }
 
         [Required]
-        public string AuthorName { get; set; }
-
-        [Required]
         public Guid AuthorId { get; set; }
-        public Guid[] GenereId { get; set; }
+        [Required]
+        public Guid[] GenreId { get; set; }
 
-        public AuthorModel Author { get; set; }
-        public List<GenreModel> Generes { get; set; }
+        public AuthorModel? Author { get; set; }
+        public List<GenreModel>? Genres { get; set; }
 
 
     }

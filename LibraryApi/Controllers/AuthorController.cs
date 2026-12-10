@@ -1,6 +1,7 @@
 ﻿using LibraryApi.Data;
 using LibraryApi.Models.Domain;
 using LibraryApi.Models.DTOs.Author;
+using LibraryApi.Service;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,92 +14,54 @@ namespace LibraryApi.Controllers
 
     {
         private readonly LibraryDbContext _library;
+        private readonly IAuthor _author;
 
-        public AuthorController(LibraryDbContext library)
+
+        public AuthorController(LibraryDbContext library, IAuthor Author)
         {
             _library = library;
+            _author = Author;
+
         }
 
         [HttpGet]
         [Route("All")]
-        public async Task<ActionResult<List<AuthorResDTO>>> GetAllAuthors()
+        public async Task<ActionResult<List<AuthorResDTO>>> Get()
         {
-            var Authors = await _library.Authors.Select(a => new AuthorResDTO
-            {
-                Id = a.Id,
-                Name = a.Name,
-                Country = a.Country
-            }).ToListAsync();
+          var Authors = await _author.GetAllAuthorsAsyc();
 
-           
-
-            return Ok(Authors);
+          return Ok(Authors);
         }
 
 
         [HttpGet]
         [Route("{AuthorId:guid}")]
-        public async Task<ActionResult<AuthorResDTO>> GetAuthorById(Guid AuthorId)
+        public async Task<ActionResult<AuthorResDTO>> GetById(Guid AuthorId)
         {
-            var author = await _library.Authors.FindAsync(AuthorId);
-            if (author == null) return NotFound();
+            var Author = await _author.GetAuthorByIdAsyc(AuthorId);
+            if (Author == null) return NotFound();
 
-            var AuthoDtoRes = new AuthorResDTO
-            {
-                Id = author.Id,
-                Name = author.Name,
-                Country = author.Country,
-            };
-
-            return Ok(AuthoDtoRes);
+            return Ok(Author);
         }
 
 
         [HttpPost]
-        public async Task<ActionResult<AuthorResDTO>> CreateAuthor([FromBody] AuthorReqDTO Payload) {
+        public async Task<ActionResult<AuthorResDTO>> Create([FromBody] AuthorReqDTO Payload) {
+            var NewAuthor = await _author.CreateAuthorAsyc(Payload);
+            if (NewAuthor == null) return BadRequest(new {error = "All Fields Are Required"});
 
-            var newAuthorModelPaload = new AuthorModel
-            {
-                Name = Payload.Name,
-                Country = Payload.Country,
-            };
-
-
-           await _library.AddAsync(newAuthorModelPaload);
-            await _library.SaveChangesAsync();
-
-            var AuthorDTORes = new AuthorResDTO
-            {
-                Id = newAuthorModelPaload.Id,
-                Name = newAuthorModelPaload.Name,
-                Country = newAuthorModelPaload.Country,
-            };
-
-            return CreatedAtAction(nameof(GetAuthorById), new { authorId = AuthorDTORes.Id }, AuthorDTORes);
+            return CreatedAtAction(nameof(GetById), new { authorId = NewAuthor.Id }, NewAuthor);
         
         }
 
         [HttpPut]
         [Route("{AuthorId:guid}")]
-        public async Task<ActionResult<AuthorModel>> UpdateAuthor([FromRoute] Guid AuthorId, [FromBody] AuthorModel Payload)
+        public async Task<ActionResult<AuthorModel>> UpdateAuthor([FromRoute] Guid AuthorId, [FromBody] AuthorReqDTO Payload)
         {
-            var author = await _library.Authors.FindAsync(AuthorId);
+            var author = await _author.UpdateAuthorAsync(AuthorId, Payload);
             if (author == null) return NotFound();
 
-            author.Name = string.IsNullOrWhiteSpace(Payload.Name) ? author.Name : Payload.Name;
-            author.Country = string.IsNullOrWhiteSpace(Payload.Country) ? author.Country : Payload.Country;
-
-
-            await _library.SaveChangesAsync();
-
-            var AuthorDTORes = new AuthorResDTO
-            {
-                Id = author.Id,
-                Name = author.Name,
-                Country = author.Country,
-            };
-
-            return Ok(AuthorDTORes);
+            return Ok(author);
         }
 
 
@@ -106,21 +69,10 @@ namespace LibraryApi.Controllers
         [Route("{AuthorId:guid}")]
         public async Task<ActionResult<AuthorModel>> DeleteAuthor([FromRoute] Guid AuthorId)
         {
-            var author = await _library.Authors.FindAsync(AuthorId);
+            var author = await _author.DeleteAuthorAsyc(AuthorId);
             if (author == null) return NotFound();
 
-            _library.Remove(author);
-            await _library.SaveChangesAsync();
-
-            var AuthorDTORes = new AuthorResDTO
-            {
-                Id = author.Id,
-                Name = author.Name,
-                Country = author.Country,
-            };
-
-            return Ok(new { status = 200, action = "delete author", AuthorDTORes });
-
+            return Ok(new { status = 200, action = "delete author", author });
         }
     }
 }

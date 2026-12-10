@@ -16,7 +16,7 @@ partial class LibraryDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209081712_innitial";
+    public override string LastMigrationId => "20261209114519_update table names";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,19 +27,19 @@ partial class LibraryDbContextModelSnapshot : ModelSnapshot
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-        modelBuilder.Entity("BookModelGenereModel", b =>
+        modelBuilder.Entity("BookModelGenreModel", b =>
             {
                 b.Property<Guid>("BooksId")
                     .HasColumnType("uniqueidentifier");
 
-                b.Property<Guid>("GeneresId")
+                b.Property<Guid>("GenresId")
                     .HasColumnType("uniqueidentifier");
 
-                b.HasKey("BooksId", "GeneresId");
+                b.HasKey("BooksId", "GenresId");
 
-                b.HasIndex("GeneresId");
+                b.HasIndex("GenresId");
 
-                b.ToTable("BookModelGenereModel");
+                b.ToTable("BookModelGenreModel");
             });
 
         modelBuilder.Entity("LibraryApi.Models.Domain.AuthorModel", b =>
@@ -70,11 +70,7 @@ partial class LibraryDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("AuthorId")
                     .HasColumnType("uniqueidentifier");
 
-                b.Property<string>("AuthorName")
-                    .IsRequired()
-                    .HasColumnType("nvarchar(max)");
-
-                b.PrimitiveCollection<string>("GenereId")
+                b.PrimitiveCollection<string>("GenreId")
                     .IsRequired()
                     .HasColumnType("nvarchar(max)");
 
@@ -93,7 +89,7 @@ partial class LibraryDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Books");
             });
 
-        modelBuilder.Entity("LibraryApi.Models.Domain.GenereModel", b =>
+        modelBuilder.Entity("LibraryApi.Models.Domain.GenreModel", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
@@ -108,7 +104,7 @@ partial class LibraryDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Generes");
             });
 
-        modelBuilder.Entity("BookModelGenereModel", b =>
+        modelBuilder.Entity("BookModelGenreModel", b =>
             {
                 b.HasOne("LibraryApi.Models.Domain.BookModel", null)
                     .WithMany()
@@ -116,9 +112,9 @@ partial class LibraryDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
-                b.HasOne("LibraryApi.Models.Domain.GenereModel", null)
+                b.HasOne("LibraryApi.Models.Domain.GenreModel", null)
                     .WithMany()
-                    .HasForeignKey("GeneresId")
+                    .HasForeignKey("GenresId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

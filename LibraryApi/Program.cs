@@ -1,4 +1,5 @@
 using LibraryApi.Data;
+using LibraryApi.Service;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
@@ -12,7 +13,7 @@ builder.Services.AddOpenApi();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<LibraryDbContext>(db => db.UseSqlServer(connectionString));
-
+builder.Services.AddScoped<IAuthor, AuthorService>();
 var app = builder.Build();
 
 
