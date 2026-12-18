@@ -14,6 +14,9 @@ builder.Services.AddOpenApi();
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<LibraryDbContext>(db => db.UseSqlServer(connectionString));
 builder.Services.AddScoped<IAuthor, AuthorService>();
+builder.Services.AddScoped<Igenre, GenreService>();
+builder.Services.AddScoped<IBook, BookService>();
+
 var app = builder.Build();
 
 

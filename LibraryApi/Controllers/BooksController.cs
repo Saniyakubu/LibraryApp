@@ -1,9 +1,10 @@
-﻿using LibraryApi.Data;
+using LibraryApi.CustomActionFilter;
 using LibraryApi.Models.Domain;
+using LibraryApi.Models.DTOs.Author;
 using LibraryApi.Models.DTOs.Book;
+using LibraryApi.Models.DTOs.Genere;
+using LibraryApi.Service;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using System.Net;
 
 namespace LibraryApi.Controllers
 {
@@ -11,83 +12,87 @@ namespace LibraryApi.Controllers
     [ApiController]
     public class BooksController : ControllerBase
     {
-        private readonly LibraryDbContext _liberary;
+        private readonly IBook _library;
 
-        public BooksController(LibraryDbContext liberary)
+        public BooksController(IBook library)
         {
-            _liberary = liberary;
+            _library = library;
         }
 
-        [HttpGet]
-        [Route("all")]
+        [HttpGet("all")]
         public async Task<ActionResult<List<BookDTO>>> GetAllBooks()
         {
-            var Books = await _liberary.Books.Select(b => new BookDTO
-            {
-                Id = b.Id,
-                Title = b.Title,
-                Year = b.Year,
-                AuthorId = b.AuthorId,
-                GenreId = b.GenreId,
-
-            }).ToListAsync();
-
-            return Ok(Books);
+            var books = await _library.GetAllBooksAsyc();
+            return Ok(books.Select(ToDto).ToList());
         }
 
-        [HttpGet]
-        [Route("{BookId:guid}")]
-        public async Task<ActionResult<BookDTO>> GetBookById([FromRoute] Guid BookId)
+        [HttpGet("{bookId:guid}")]
+        public async Task<ActionResult<BookDTO>> GetBookById(Guid bookId)
         {
-            var book = await _liberary.Generes.FindAsync(BookId);
+            var book = await _library.GetBookByIdAsyc(bookId);
             if (book is null) return NotFound();
 
-            return Ok(book);
+            return Ok(ToDto(book));
         }
 
         [HttpPost]
-        public async Task<ActionResult<BookReqDTO>> CreateBook([FromBody] BookReqDTO payload)
-
+        [CheckModel]
+        public async Task<ActionResult<BookDTO>> CreateBook([FromBody] BookReqDTO payload)
         {
 
-            //if (payload.AuthorId) return BadRequest(new { message = "Author does not exist" });
 
-            var BookModelPayload = new BookModel
+            var bookModel = new BookModel
             {
                 Title = payload.Title,
                 Year = payload.Year,
                 AuthorId = payload.AuthorId,
-                GenreId = payload.GenreId,
+                Genres = payload.GenreId
+                    .Distinct()
+                    .Select(id => new GenreModel { Id = id })
+                    .ToList()
             };
 
-            await _liberary.Books.AddAsync(BookModelPayload);
-            await _liberary.SaveChangesAsync();
-
-            var BookDtoRes = new BookDTO
+            var newBook = await _library.CreateBookAsyc(bookModel);
+            if (newBook is null)
             {
-                Id = BookModelPayload.Id,
-                Title = BookModelPayload.Title,
-                Year = payload.Year,
-                AuthorId = payload.AuthorId,
-                GenreId = payload.GenreId,
-            };
+                return BadRequest(new { errorMsg = "All Fields Are Required" });
+            }
 
-            return CreatedAtAction(nameof(GetBookById), new { BookId = BookDtoRes.Id }, BookDtoRes);
+            return CreatedAtAction(nameof(GetBookById), new { bookId = newBook.Id }, ToDto(newBook));
+           
+
         }
 
-
-        [HttpDelete]
-        [Route("{bookId:guid}")]
-        public async Task<ActionResult<BookReqDTO>> DeleteBook([FromRoute] Guid bookId)
+        [HttpDelete("{bookId:guid}")]
+        public async Task<ActionResult<BookDTO>> DeleteBook(Guid bookId)
         {
-            var book = await _liberary.Books.FindAsync(bookId);
+            var book = await _library.DeleteBookAsyc(bookId);
             if (book is null) return NotFound();
 
-            _liberary.Remove(book);
-            await _liberary.SaveChangesAsync();
+            return Ok(ToDto(book));
+        }
 
-            return Ok(book);
-
+        private static BookDTO ToDto(BookModel book)
+        {
+            return new BookDTO
+            {
+                Id = book.Id,
+                Title = book.Title,
+                Year = book.Year,
+                Author = book.Author is null
+                    ? null
+                    : new AuthorResDTO
+                    {
+                        Id = book.Author.Id,
+                        Name = book.Author.Name,
+                        Country = book.Author.Country
+                    },
+                Genres = book.Genres.Select(genre => new GenreResDTO
+                {
+                    Id = genre.Id,
+                    Name = genre.Name
+                }).ToList()
+            };
         }
     }
 }

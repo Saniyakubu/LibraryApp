@@ -6,15 +6,15 @@ namespace LibraryApi.Service
 {
     public interface IAuthor
     {
-        Task<List<AuthorResDTO>> GetAllAuthorsAsyc();
+        Task<List<AuthorModel>> GetAllAuthorsAsyc(string? filter, string? sortBy, bool isAscending);
 
-        Task<AuthorResDTO?> GetAuthorByIdAsyc([FromRoute] Guid AuthorId);
+        Task<AuthorModel?> GetAuthorByIdAsyc([FromRoute] Guid AuthorId);
 
-        Task<AuthorResDTO?> CreateAuthorAsyc(AuthorReqDTO payload);
+        Task<AuthorModel?> CreateAuthorAsyc(AuthorModel payload);
 
-        Task<AuthorResDTO?> UpdateAuthorAsync([FromRoute] Guid AuthorId, [FromBody] AuthorReqDTO Payload);
+        Task<AuthorModel?> UpdateAuthorAsync([FromRoute] Guid AuthorId, [FromBody] AuthorModel Payload);
 
-        Task<AuthorResDTO?> DeleteAuthorAsyc([FromRoute] Guid AuthorId);
+        Task<AuthorModel?> DeleteAuthorAsyc([FromRoute] Guid AuthorId);
 
 
     }

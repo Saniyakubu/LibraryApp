@@ -3,6 +3,7 @@ using LibraryApi.Models.Domain;
 using LibraryApi.Models.DTOs.Author;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 
 namespace LibraryApi.Service
 {
@@ -16,79 +17,72 @@ namespace LibraryApi.Service
             _library = library;
         }
 
-        public async Task<List<AuthorResDTO>> GetAllAuthorsAsyc()
+        public async Task<List<AuthorModel>> GetAllAuthorsAsyc(string? filter, string? sortBy, bool isAscending = true)
         {
-            var AthorsList = await _library.Authors.Select(a => new AuthorResDTO
-            {
-                Id = a.Id,
-                Name = a.Name,
-                Country = a.Country
-            }).ToListAsync();
+            var AthorsList =  _library.Authors.AsQueryable();
+                
+            if(string.IsNullOrWhiteSpace(filter) == false)
+                {
+                    AthorsList = AthorsList.Where(a => a.Name.Contains(filter.Trim().ToLower()));
+                }
 
-            return AthorsList;
+            if (string.IsNullOrWhiteSpace(sortBy) == false)
+            {
+             if(sortBy.Equals("Name", StringComparison.OrdinalIgnoreCase))
+                {
+                    AthorsList = isAscending ? AthorsList.OrderBy(a => a.Name) : AthorsList.OrderByDescending(a => a.Name);
+
+                } else if(sortBy.Equals("Country", StringComparison.OrdinalIgnoreCase))
+                {
+                    //AthorsList = AthorsList.OrderBy(a => a.Country == sortBy);
+                    AthorsList = isAscending ? AthorsList.OrderBy(a => a.Country) : AthorsList.OrderByDescending(a => a.Country);
+                }
+            }
+
+            //var skipPage = 
+            if (isAscending)
+            {
+                AthorsList = isAscending ? AthorsList.OrderBy(a => a.Name) : AthorsList.OrderByDescending(a => a.Name);
+
+            }
+
+            return await AthorsList.Skip(1).Take(20).ToListAsync();
         }
 
-        public async Task<AuthorResDTO?> GetAuthorByIdAsyc(Guid AuthorId)
+        public async Task<AuthorModel?> GetAuthorByIdAsyc(Guid AuthorId)
         {
             var author = await _library.Authors.FindAsync(AuthorId);
             if (author == null) return null;
 
-            var AuthoDtoRes = new AuthorResDTO
-            {
-                Id = author.Id,
-                Name = author.Name,
-                Country = author.Country,
-            };
 
-            return AuthoDtoRes;
+
+            return author;
         }
 
-        public async Task<AuthorResDTO?> CreateAuthorAsyc(AuthorReqDTO payload)
+        public async Task<AuthorModel?> CreateAuthorAsyc(AuthorModel payload)
         {
             if (string.IsNullOrWhiteSpace(payload.Name) || string.IsNullOrWhiteSpace(payload.Country)) return null;
 
-            var newAuthor = new AuthorModel
-            {
-                Name = payload.Name,
-                Country = payload.Country,
-            };
-
-            await _library.AddAsync(newAuthor);
+            await _library.AddAsync(payload);
             await _library.SaveChangesAsync();
 
-            var AuthorDTORes = new AuthorResDTO
-            {
-                Id = newAuthor.Id,
-                Name = newAuthor.Name,
-                Country = newAuthor.Country,
-            };
-
-            return AuthorDTORes;
+            return payload;
         }
 
-        public async Task<AuthorResDTO?> UpdateAuthorAsync([FromRoute] Guid AuthorId, [FromBody] AuthorReqDTO Payload)
+        public async Task<AuthorModel?> UpdateAuthorAsync([FromRoute] Guid AuthorId, [FromBody] AuthorModel Payload)
         {
             var author = await _library.Authors.FindAsync(AuthorId);
             if (author == null) return null;
-
 
             author.Name = string.IsNullOrWhiteSpace(Payload.Name) ? author.Name : Payload.Name;
             author.Country = string.IsNullOrWhiteSpace(Payload.Country) ? author.Country : Payload.Country;
 
             await _library.SaveChangesAsync();
 
-            var AuthoDtoRes = new AuthorResDTO
-            {
-                Id = author.Id,
-                Name = author.Name,
-                Country = author.Country,
-            };
-
-            return AuthoDtoRes;
+            return author;
         }
 
-
-        public async Task<AuthorResDTO?> DeleteAuthorAsyc([FromRoute] Guid AuthorId)
+        public async Task<AuthorModel?> DeleteAuthorAsyc([FromRoute] Guid AuthorId)
         {
             var author = await _library.Authors.FindAsync(AuthorId);
             if (author == null) return null;
@@ -96,17 +90,7 @@ namespace LibraryApi.Service
             _library.Remove(author);
             await _library.SaveChangesAsync();
 
-            var AuthorDTORes = new AuthorResDTO
-            {
-                Id = author.Id,
-                Name = author.Name,
-                Country = author.Country,
-            };
-
-
-            return AuthorDTORes;
+            return author;
         }
-
-    
     }
 }

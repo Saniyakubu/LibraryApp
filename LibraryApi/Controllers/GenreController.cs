@@ -1,10 +1,7 @@
-﻿using LibraryApi.Data;
 using LibraryApi.Models.Domain;
-using LibraryApi.Models.DTOs;
 using LibraryApi.Models.DTOs.Genere;
-using Microsoft.AspNetCore.Http;
+using LibraryApi.Service;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace LibraryApi.Controllers
 {
@@ -12,87 +9,69 @@ namespace LibraryApi.Controllers
     [ApiController]
     public class GenreController : ControllerBase
     {
-        private readonly LibraryDbContext _genere;
+        private readonly Igenre _genre;
 
-        public GenreController(LibraryDbContext Genere)
+        public GenreController(Igenre genre)
         {
-            _genere = Genere;
+            _genre = genre;
         }
 
-        [HttpGet]
-        [Route("all")]
-        public async Task<ActionResult<List<GenreReqDTO>>> GetAllGenere()
+        [HttpGet("all")]
+        public async Task<ActionResult<List<GenreResDTO>>> GetAll()
         {
-            var genere = await _genere.Generes.ToListAsync();
-
-            return Ok(genere);
+            var genres = await _genre.GetAllGenreAsyc();
+            return Ok(genres.Select(ToDto).ToList());
         }
 
-        [HttpGet]
-        [Route("{GenereId:guid}")]
-        public async Task<ActionResult<GenreReqDTO>> GetGenereById([FromRoute] Guid GenereId)
+        [HttpGet("{genreId:guid}")]
+        public async Task<ActionResult<GenreResDTO>> GetById(Guid genreId)
         {
-            var genere = await _genere.Generes.FindAsync(GenereId);
-            if (genere is null) return NotFound();
+            var genre = await _genre.GetGenreByIdAsyc(genreId);
+            if (genre is null) return NotFound();
 
-            return Ok(genere);
+            return Ok(ToDto(genre));
         }
-
 
         [HttpPost]
-        public async Task<ActionResult<GenreReqDTO>> CreateGenere(GenreReqDTO payload)
+        public async Task<ActionResult<GenreResDTO>> Create([FromBody] GenreReqDTO payload)
         {
-            var genereModelPayload = new GenreModel
+            var genreModel = new GenreModel { Name = payload.Name };
+            var newGenre = await _genre.CreateGenreAsyc(genreModel);
+
+            if (newGenre is null)
             {
-                Name = payload.Name,
+                return BadRequest(new { errorMsg = "All Fields Are Required" });
+            }
 
-            };
-
-            await _genere.Generes.AddAsync(genereModelPayload);
-            await _genere.SaveChangesAsync();
-
-            var generDtoPayload = new GenreResDTO
-            {
-                Id = genereModelPayload.Id,
-                Name = genereModelPayload.Name,
-            };
-
-
-
-            return CreatedAtAction(nameof(GetGenereById), new { GenereId = generDtoPayload.Id }, generDtoPayload);
+            var response = ToDto(newGenre);
+            return CreatedAtAction(nameof(GetById), new { genreId = response.Id }, response);
         }
 
-        [HttpPut]
-        [Route("{GenereId:guid}")]
-        public async Task<ActionResult<GenreReqDTO>> UpadateGenere([FromRoute] Guid GenereId, [FromBody] GenreReqDTO payload)
+        [HttpPut("{genreId:guid}")]
+        public async Task<ActionResult<GenreResDTO>> Update(Guid genreId, [FromBody] GenreReqDTO payload)
         {
+            var genre = await _genre.UpadateGenreAsyc(genreId, new GenreModel { Name = payload.Name });
+            if (genre is null) return NotFound();
 
-
-            var genere = await _genere.Generes.FirstOrDefaultAsync(g => g.Id == GenereId);
-            if (genere is null) return NotFound();
-
-            genere.Name = string.IsNullOrWhiteSpace(genere.Name) ? genere.Name : genere.Name;
-
-            await _genere.SaveChangesAsync();
-
-            var GenerDto = new GenreResDTO { Id = genere.Id, Name = genere.Name };
-
-
-            return Ok(GenerDto);
+            return Ok(ToDto(genre));
         }
 
-        [HttpDelete]
-        [Route("{GenereId:guid}")]
-        public async Task<ActionResult<GenreReqDTO>> DeleteGenere([FromRoute] Guid GenereId)
+        [HttpDelete("{genreId:guid}")]
+        public async Task<ActionResult<GenreResDTO>> Delete(Guid genreId)
         {
-            var genere = await _genere.Generes.FirstOrDefaultAsync(g => g.Id == GenereId);
-            if (genere is null) return NotFound();
+            var genre = await _genre.DeleteGenreAsyc(genreId);
+            if (genre is null) return NotFound();
 
-            _genere.Generes.Remove(genere);
-           await _genere.SaveChangesAsync();
+            return Ok(ToDto(genre));
+        }
 
-
-            return Ok(new { action = "delete", genere });
+        private static GenreResDTO ToDto(GenreModel genre)
+        {
+            return new GenreResDTO
+            {
+                Id = genre.Id,
+                Name = genre.Name
+            };
         }
     }
 }

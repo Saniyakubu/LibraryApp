@@ -12,6 +12,6 @@ namespace LibraryApi.Models.DTOs.Book
         [Required]
 
         public Guid AuthorId { get; set; }
-        public Guid[] GenreId { get; set; }
+        public Guid[] GenreId { get; set; } = Array.Empty<Guid>();
     }
 }

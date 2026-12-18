@@ -24,18 +24,16 @@ namespace LibraryApi.Models.Domain
     {
         public Guid Id { get; set; }
         [Required]
-        public string Title { get; set; }
+        public string Title { get; set; } = string.Empty;
         [Required]
-        public string Year { get; set; }
+        public string Year { get; set; } = string.Empty;
 
         [Required]
         public Guid AuthorId { get; set; }
-        [Required]
-        public Guid[] GenreId { get; set; }
+
 
         public AuthorModel? Author { get; set; }
-        public List<GenreModel>? Genres { get; set; }
-
+        public List<GenreModel> Genres { get; set; } = new();
 
     }
 }
